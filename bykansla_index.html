@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bykänsla – system och organisering</title>
+<style>
+:root {
+  --bg: #faf7f2;
+  --paper: #fffdf9;
+  --ink: #2f2a25;
+  --muted: #6e665f;
+  --line: #7c6b5d;
+  --accent: #d88047;
+  --shared: #f3e0ab;
+  --ops: #cfe7f1;
+  --local: #d9edc8;
+  --infra: #d7eaf6;
+  --org: #e7f2d9;
+  --shadow: 0 12px 28px rgba(57, 39, 20, 0.08);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  color: var(--ink);
+  background:
+    radial-gradient(circle at top left, rgba(216,128,71,0.10), transparent 18%),
+    radial-gradient(circle at bottom right, rgba(104,144,94,0.10), transparent 20%),
+    var(--bg);
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.08;
+  background-image:
+    linear-gradient(transparent 95%, rgba(47,42,37,0.18) 96%),
+    linear-gradient(90deg, transparent 95%, rgba(47,42,37,0.12) 96%);
+  background-size: 24px 24px;
+}
+.page {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px 20px 56px;
+}
+.top-nav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding: 10px 0 14px;
+  background: linear-gradient(180deg, rgba(250,247,242,0.96), rgba(250,247,242,0.85), rgba(250,247,242,0));
+  backdrop-filter: blur(4px);
+}
+.nav-inner {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.nav-btn {
+  appearance: none;
+  border: 2px dashed var(--line);
+  background: rgba(255,255,255,0.85);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 12px 18px;
+  cursor: pointer;
+  font-weight: 700;
+  box-shadow: var(--shadow);
+}
+.nav-btn.active {
+  background: #fff1df;
+  border-color: var(--accent);
+}
+.view { display: none; }
+.view.active { display: block; }
+.hero {
+  text-align: center;
+  margin-bottom: 18px;
+}
+.badge {
+  display: inline-block;
+  border: 2px dashed var(--line);
+  border-radius: 999px;
+  padding: 6px 12px;
+  background: rgba(255,255,255,0.7);
+  transform: rotate(-2deg);
+  font-size: 0.9rem;
+}
+h1 {
+  margin: 12px 0 10px;
+  font-size: clamp(2rem, 4vw, 3.4rem);
+  line-height: 1.05;
+}
+h2, h3, h4, p { margin-top: 0; }
+.lead {
+  max-width: 780px;
+  margin: 0 auto 8px;
+  font-size: 1.08rem;
+}
+.sublead {
+  color: var(--muted);
+  margin: 0 auto;
+}
+.card {
+  background: rgba(255,255,255,0.72);
+  border: 2px solid rgba(124,107,93,0.32);
+  border-radius: 28px;
+  box-shadow: var(--shadow);
+  padding: 20px;
+  margin-bottom: 22px;
+  position: relative;
+}
+.mode-switch {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 22px 0 18px;
+}
+.mode-btn {
+  appearance: none;
+  border: 2px dashed var(--line);
+  background: rgba(255,255,255,0.8);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 10px 16px;
+  cursor: pointer;
+  font-weight: 700;
+  box-shadow: var(--shadow);
+}
+.mode-btn.active {
+  background: #fff1df;
+  border-color: var(--accent);
+}
+.diagram-wrap {
+  position: relative;
+  overflow: hidden;
+}
+.top-band,
+.bottom-band {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  align-items: center;
+  background: rgba(255,255,255,0.82);
+  border: 2px dashed var(--line);
+  border-radius: 20px;
+  padding: 12px 14px;
+}
+.top-band { margin-bottom: 14px; }
+.bottom-band { margin-top: 16px; }
+.band-emoji { font-size: 1.6rem; }
+.band-copy { color: var(--muted); margin: 0; }
+.group-row {
+  display: grid;
+  grid-template-columns: 3fr 2fr 2fr;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.group-chip {
+  text-align: center;
+  padding: 8px 10px;
+  border-radius: 16px;
+  border: 2px solid rgba(124,107,93,0.28);
+  font-weight: 700;
+}
+.group-shared { background: rgba(243,224,171,0.9); }
+.group-ops { background: rgba(207,231,241,0.9); }
+.group-local { background: rgba(217,237,200,0.95); }
+.diagram-shell {
+  position: relative;
+  padding: 20px 8px 10px;
+}
+.system-line {
+  position: absolute;
+  inset: 44px 0 auto 0;
+  width: 100%;
+  height: 180px;
+  pointer-events: none;
+  z-index: 0;
+}
+.system-line path {
+  stroke: var(--line);
+  stroke-width: 3;
+  fill: none;
+  stroke-linecap: round;
+  stroke-dasharray: 7 7;
+  opacity: 0.45;
+}
+.diagram {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(13, minmax(70px, 1fr));
+  gap: 10px;
+  align-items: stretch;
+}
+.node {
+  appearance: none;
+  border: 3px solid rgba(124,107,93,0.4);
+  border-radius: 22px;
+  padding: 14px 10px 12px;
+  min-height: 200px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  text-align: center;
+  cursor: pointer;
+  position: relative;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+.node::after {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border: 2px dashed rgba(124,107,93,0.18);
+  border-radius: 16px;
+  pointer-events: none;
+}
+.node:hover, .node.active {
+  transform: translateY(-4px) rotate(-1deg);
+  border-color: var(--accent);
+}
+.node.shared { background: linear-gradient(180deg, #fffdf8, var(--shared)); }
+.node.ops { background: linear-gradient(180deg, #fffdf8, var(--ops)); }
+.node.local { background: linear-gradient(180deg, #fffdf8, var(--local)); }
+.icon { font-size: 2.2rem; line-height: 1; margin-bottom: 8px; }
+.node-title { font-weight: 800; margin-bottom: 5px; font-size: 1.02rem; }
+.node-subtitle { color: var(--muted); font-size: 0.9rem; }
+.recipe {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 2px dashed rgba(124,107,93,0.35);
+  font-size: 0.82rem;
+}
+.arrow-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--line);
+}
+.arrow { font-size: 1.7rem; font-weight: 700; }
+.rel {
+  font-size: 0.77rem;
+  text-align: center;
+  background: rgba(255,255,255,0.8);
+  padding: 4px 6px;
+  border-radius: 10px;
+  border: 1px dashed rgba(124,107,93,0.35);
+}
+.summary-strip {
+  margin-top: 16px;
+  text-align: center;
+  background: rgba(255,255,255,0.82);
+  border: 2px dashed rgba(124,107,93,0.38);
+  border-radius: 18px;
+  padding: 12px 14px;
+  font-size: 0.98rem;
+}
+.detail-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 18px;
+}
+.detail-card { min-height: 280px; }
+.detail-header {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.detail-emoji { font-size: 2.8rem; }
+.muted { color: var(--muted); }
+.mini-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 14px;
+}
+ul { margin: 0; padding-left: 20px; }
+li { margin-bottom: 8px; }
+.layer-stack {
+  display: grid;
+  gap: 12px;
+}
+.layer {
+  border: 2px dashed rgba(124,107,93,0.32);
+  border-radius: 18px;
+  padding: 12px 14px;
+  background: rgba(255,255,255,0.72);
+}
+.layer strong { display: block; margin-bottom: 4px; }
+.instances {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-top: 14px;
+}
+.instance {
+  border: 2px dashed rgba(124,107,93,0.32);
+  border-radius: 18px;
+  padding: 14px;
+  background: rgba(255,255,255,0.78);
+}
+.instance h4 { margin: 0 0 8px; }
+.instance ul { padding-left: 18px; }
+.footer-note {
+  text-align: center;
+  color: var(--muted);
+  margin-top: 8px;
+}
+.next-step {
+  display: flex;
+  justify-content: center;
+  margin-top: 8px;
+}
+.jump-btn {
+  appearance: none;
+  border: 2px dashed var(--line);
+  background: rgba(255,255,255,0.9);
+  border-radius: 999px;
+  padding: 12px 18px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+}
+.section-head {
+  margin-bottom: 14px;
+}
+.model-sections {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+.model-column {
+  background: rgba(255,255,255,0.38);
+  border-radius: 24px;
+  padding: 14px;
+}
+.model-column.infra { border: 2px solid rgba(131, 176, 206, 0.38); }
+.model-column.org { border: 2px solid rgba(145, 184, 117, 0.38); }
+.model-column h3 { margin: 0 0 6px; }
+.model-grid {
+  display: grid;
+  gap: 14px;
+}
+.model-card {
+  border: 2px dashed rgba(124,107,93,0.32);
+  border-radius: 20px;
+  background: rgba(255,255,255,0.82);
+  padding: 14px;
+}
+.model-card.infra-card { background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(215,234,246,0.72)); }
+.model-card.org-card { background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(231,242,217,0.8)); }
+.model-top {
+  display: grid;
+  grid-template-columns: 170px 1fr;
+  gap: 14px;
+  align-items: start;
+}
+.model-visual {
+  border: 2px solid rgba(124,107,93,0.22);
+  border-radius: 16px;
+  background: rgba(255,255,255,0.72);
+  min-height: 120px;
+  display: grid;
+  place-items: center;
+  padding: 8px;
+}
+.model-copy p:last-child { margin-bottom: 0; }
+.mini-diagram {
+  width: 100%;
+  height: 110px;
+}
+.mini-diagram text {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 10px;
+  fill: #443a31;
+}
+.mini-diagram .box {
+  fill: rgba(255,255,255,0.9);
+  stroke: rgba(124,107,93,0.55);
+  stroke-width: 1.5;
+  rx: 10;
+}
+.mini-diagram .soft {
+  fill: rgba(255,255,255,0.84);
+  stroke: rgba(124,107,93,0.35);
+  stroke-width: 1.2;
+  rx: 10;
+}
+.mini-diagram .line {
+  stroke: rgba(124,107,93,0.78);
+  stroke-width: 2;
+  fill: none;
+  stroke-linecap: round;
+  stroke-dasharray: 5 4;
+}
+.mapping-table {
+  display: grid;
+  grid-template-columns: minmax(160px, 0.8fr) 1.2fr;
+  border-top: 2px dashed rgba(124,107,93,0.35);
+  border-left: 2px dashed rgba(124,107,93,0.35);
+}
+.mapping-table > div {
+  padding: 10px 10px;
+  border-right: 2px dashed rgba(124,107,93,0.35);
+  border-bottom: 2px dashed rgba(124,107,93,0.35);
+  background: rgba(255,255,255,0.55);
+}
+.mapping-table > div:nth-child(4n+1),
+.mapping-table > div:nth-child(4n+2) { font-weight: 700; background: rgba(255,255,255,0.82); }
+.combo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+.combo-card {
+  border: 2px dashed rgba(124,107,93,0.32);
+  border-radius: 18px;
+  background: rgba(255,255,255,0.82);
+  padding: 14px;
+}
+.combo-card strong { display: block; margin-bottom: 8px; }
+@media (max-width: 1100px) {
+  .group-row, .detail-grid, .mini-grid, .model-sections, .combo-grid, .instances { grid-template-columns: 1fr; }
+  .diagram { grid-template-columns: repeat(7, minmax(90px, 1fr)); }
+  .arrow-wrap { min-height: 44px; }
+  .arrow { transform: rotate(90deg); }
+  .model-top { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  .page { padding: 16px 12px 40px; }
+  .diagram { grid-template-columns: 1fr; }
+  .arrow { transform: rotate(90deg); }
+  .node { min-height: 150px; }
+}
+</style>
+</head>
+<body>
+  <main class="page">
+    <div class="top-nav">
+      <div class="nav-inner">
+        <button class="nav-btn active" id="navSystem">1. Vad består systemet av?</button>
+        <button class="nav-btn" id="navModels">2. Hur kan systemet organiseras?</button>
+      </div>
+    </div>
+
+    <section class="view active" id="view-system">
+      <section class="hero">
+        <!-- <div class="badge">Steg 1</div> -->
+        <h1>Vad består systemet av?</h1>
+        <p class="lead">Här visas systemets komponenter kring drift, värdskap och ansvar.</p>
+        <p class="sublead">Klicka på delarna i kedjan. Växla mellan analogi och systemmodell.</p>
+      </section>
+
+      <div class="mode-switch">
+        <button class="mode-btn active" id="eggModeBtn">Visa ägganalogin</button>
+        <button class="mode-btn" id="systemModeBtn">Visa som systemmodell</button>
+      </div>
+
+      <section class="card diagram-wrap">
+        <div class="top-band">
+          <div class="band-emoji">🧑‍⚖️</div>
+          <div>
+            <strong id="topBandTitle">Livsmedelsinspektören</strong>
+            <p class="band-copy" id="topBandCopy">Regler, ansvar, trygghet och juridik som påverkar hela kedjan.</p>
+          </div>
+        </div>
+
+        <div class="group-row">
+          <div class="group-chip group-shared" id="groupShared">Gemensam utveckling</div>
+          <div class="group-chip group-ops" id="groupOps">Drift och teknisk förvaltning</div>
+          <div class="group-chip group-local" id="groupLocal">Lokalt värdskap och användning</div>
+        </div>
+
+        <div class="diagram-shell">
+          <svg class="system-line" viewBox="0 0 1200 180" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M35 95 C120 15, 220 15, 300 95 S470 175, 560 95 S740 15, 820 95 S1010 175, 1165 95"></path>
+          </svg>
+
+          <div class="diagram">
+            <button class="node shared active" data-node="bonden">
+              <div class="icon" data-icon>🐔</div>
+              <div class="node-title" data-title>Bonden</div>
+              <div class="node-subtitle" data-subtitle>Utveckling</div>
+            </button>
+            <div class="arrow-wrap"><div class="arrow">→</div><div class="rel" data-rel="0">utvecklar</div></div>
+
+            <button class="node shared" data-node="aggkartongen">
+              <div class="icon" data-icon>🧺</div>
+              <div class="node-title" data-title>Äggkartongen</div>
+              <div class="node-subtitle" data-subtitle>Kodbas / repo</div>
+            </button>
+            <div class="arrow-wrap"><div class="arrow">→</div><div class="rel" data-rel="1">samlar i</div></div>
+
+            <button class="node shared" data-node="agget">
+              <div class="icon" data-icon>🥚</div>
+              <div class="node-title" data-title>Ägget</div>
+              <div class="node-subtitle" data-subtitle>Mjukvaran</div>
+              <div class="recipe" data-extra>📜 Receptet = principer och standarder</div>
+            </button>
+            <div class="arrow-wrap"><div class="arrow">→</div><div class="rel" data-rel="2">görs användbart i</div></div>
+
+            <button class="node ops" data-node="koket">
+              <div class="icon" data-icon>🏠</div>
+              <div class="node-title" data-title>Köket</div>
+              <div class="node-subtitle" data-subtitle>Driftmiljö</div>
+            </button>
+            <div class="arrow-wrap"><div class="arrow">→</div><div class="rel" data-rel="3">sköts av</div></div>
+
+            <button class="node ops" data-node="kocken">
+              <div class="icon" data-icon>👨‍🍳</div>
+              <div class="node-title" data-title>Kocken</div>
+              <div class="node-subtitle" data-subtitle>Teknisk drift</div>
+            </button>
+            <div class="arrow-wrap"><div class="arrow">→</div><div class="rel" data-rel="4">möter genom</div></div>
+
+            <button class="node local" data-node="servitoren">
+              <div class="icon" data-icon>🧑‍🍽️</div>
+              <div class="node-title" data-title>Servitören</div>
+              <div class="node-subtitle" data-subtitle>Lokal administration</div>
+            </button>
+            <div class="arrow-wrap"><div class="arrow">→</div><div class="rel" data-rel="5">används i</div></div>
+
+            <button class="node local" data-node="matsalen">
+              <div class="icon" data-icon>🏡</div>
+              <div class="node-title" data-title>Matsalen</div>
+              <div class="node-subtitle" data-subtitle>Lokal användning</div>
+            </button>
+          </div>
+        </div>
+
+        <div class="summary-strip" id="summaryStrip"><strong>Systemlogik:</strong> Bonden utvecklar, äggkartongen samlar, ägget och receptet beskriver kärnan, köket möjliggör drift, kocken håller igång, servitören administrerar och matsalen är platsen där människor använder tjänsten.</div>
+
+        <div class="bottom-band">
+          <div class="band-emoji">💰</div>
+          <div>
+            <strong id="bottomBandTitle">Notan</strong>
+            <p class="band-copy" id="bottomBandCopy">Finansiering som gör alla delar möjliga – från utveckling till lokal användning.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="detail-grid">
+        <div class="card detail-card">
+          <div class="detail-header">
+            <div class="detail-emoji" id="detailEmoji">🐔</div>
+            <div>
+              <h2 id="detailTitle" style="margin:0 0 6px;">Bonden</h2>
+              <p class="muted" id="detailTranslation">Utveckling av kod och funktioner.</p>
+            </div>
+          </div>
+          <div class="mini-grid">
+            <div>
+              <h3>I analogin</h3>
+              <p id="detailAnalogy"></p>
+            </div>
+            <div>
+              <h3>I Bykänsla</h3>
+              <p id="detailReality"></p>
+            </div>
+          </div>
+          <div class="mini-grid">
+            <div>
+              <h3>Att fundera på</h3>
+              <ul id="detailQuestions"></ul>
+            </div>
+            <div>
+              <h3>Läs mer</h3>
+              <p id="detailSources"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 style="margin-top:0;">Systemlager</h2>
+          <div class="layer-stack">
+            <div class="layer"><strong>Lager 1 – Gemensam kärna</strong>Kodbas, arkitektur, dokumentation, principer och gemensamma regler.</div>
+            <div class="layer"><strong>Lager 2 – Drift</strong>Servermiljö, hosting, säkerhet, övervakning, uppdateringar och incidenthantering.</div>
+            <div class="layer"><strong>Lager 3 – Lokalt värdskap</strong>Administration, moderering, lokala rutiner och daglig användning.</div>
+            <div class="layer"><strong>Lager 4 – Lokal användning</strong>Byn eller stadsdelen där invånare, civilsamhälle, företag och kommun faktiskt möts.</div>
+          </div>
+        </div>
+      </section>
+
+     <!-- 
+	  <section class="card">
+        <h2 style="margin-top:0;">Federerad modell – flera lokala instanser på gemensam grund</h2>
+        <p class="muted">Här visas samma idé i flera lokala sammanhang: samma recept och gemensam kärna, men egna kök, egna servitörer och egna matsalar.</p>
+        <div class="instances">
+          <div class="instance">
+            <h4>🏡 By / stadsdel A</h4>
+            <ul>
+              <li>Eget lokalt värdskap</li>
+              <li>Egen drift eller delad drift</li>
+              <li>Eget innehåll och egna behov</li>
+            </ul>
+          </div>
+          <div class="instance">
+            <h4>🏘️ By / stadsdel B</h4>
+            <ul>
+              <li>Samma kärna och samma principer</li>
+              <li>Kan dela vissa data och funktioner</li>
+              <li>Kan ändå vara organisatoriskt oberoende</li>
+            </ul>
+          </div>
+          <div class="instance">
+            <h4>🌆 By / stadsdel C</h4>
+            <ul>
+              <li>Lokal anpassning efter use case</li>
+              <li>Kan kopplas till fysisk tredje plats</li>
+              <li>Kan ingå i större nätverk utan central låsning</li>
+            </ul>
+          </div>
+        </div>
+        <p class="footer-note">Pedagogisk princip: kodbasen kan vara gemensam även när instanserna är lokala.</p>
+      </section>
+
+      -->
+	  <div class="next-step">
+        <button class="jump-btn" id="jumpToModels">Nästa steg: Hur kan systemet organiseras? →</button>
+      </div> 
+    </section>
+
+    <section class="view" id="view-models">
+      <section class="hero">
+        <!-- <div class="badge">Steg 2</div> -->
+        <h1>Hur kan systemet organiseras?</h1>
+        <p class="lead">Nu när systemets delar är begripliga blir nästa fråga hur ansvar för dessa delar kan organiseras i verkligheten. Här skiljer vi mellan infrastrukturmodeller och organisationsmodeller.</p>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h2 style="margin-bottom:6px;">Två dimensioner</h2>
+          <p class="muted" style="margin-bottom:0;">Modellerna beskriver två olika frågor. Den ena handlar om hur systemet driftas. Den andra handlar om vem som bär ansvar. De kan kombineras.</p>
+        </div>
+        <div class="mini-grid">
+          <div class="layer">
+            <strong>1. Infrastrukturmodell</strong>
+            Hur systemet driftas tekniskt: lokala kök, gemensamt kök eller hybrid.
+          </div>
+          <div class="layer">
+            <strong>2. Organisationsmodell</strong>
+            Vem som bär ansvar: förening, stiftelse, community eller övergångsmodell.
+          </div>
+        </div>
+        <p class="footer-note">Poängen är att samma tekniska upplägg kan bäras av olika organisatoriska former.</p>
+      </section>
+
+      <section class="model-sections">
+        <div class="model-column infra">
+          <h3>Infrastrukturmodeller</h3>
+          <p class="muted">Hur den tekniska strukturen kan fungera.</p>
+          <div class="model-grid">
+            <article class="model-card infra-card">
+              <div class="model-top">
+                <div class="model-visual">
+                  <svg class="mini-diagram" viewBox="0 0 160 110" aria-hidden="true">
+                    <path class="line" d="M20 20 L70 20"></path>
+                    <path class="line" d="M70 20 L70 55"></path>
+                    <path class="line" d="M70 20 L120 55"></path>
+                    <path class="line" d="M70 20 L20 55"></path>
+                    <rect class="box" x="8" y="10" width="30" height="20"></rect>
+                    <text x="23" y="23" text-anchor="middle">🐔</text>
+                    <rect class="box" x="55" y="10" width="30" height="20"></rect>
+                    <text x="70" y="23" text-anchor="middle">🧺</text>
+                    <rect class="soft" x="5" y="48" width="38" height="24"></rect>
+                    <text x="24" y="63" text-anchor="middle">🍳🏡A</text>
+                    <rect class="soft" x="56" y="48" width="38" height="24"></rect>
+                    <text x="75" y="63" text-anchor="middle">🍳🏡B</text>
+                    <rect class="soft" x="107" y="48" width="38" height="24"></rect>
+                    <text x="126" y="63" text-anchor="middle">🍳🏡C</text>
+                  </svg>
+                </div>
+                <div class="model-copy">
+                  <h4>Modell 1 – Federerad bymodell</h4>
+                  <p><em>Analogin:</em> bonden producerar ägg, alla byar har egna kök och alla serverar maten själva.</p>
+                  <div class="mapping-table" style="margin-top:8px; grid-template-columns:minmax(110px,0.7fr) 1.3fr;">
+                    <div><strong>Roll</strong></div><div><strong>Ansvar</strong></div>
+                    <div>Kodbas</div><div>open source repo</div>
+                    <div>Kodförvaltning</div><div>community eller teknisk organisation</div>
+                    <div>Drift</div><div>lokal organisation</div>
+                    <div>Moderering</div><div>lokal organisation</div>
+                    <div>Finansiering</div><div>lokal + projekt + kommun</div>
+                  </div>
+                  <p><strong>Fördelar:</strong> robust, lokal kontroll, lätt att sprida nationellt, ingen central maktpunkt.</p>
+                  <p><strong>Risker:</strong> varierande kvalitet, vissa byar saknar teknisk kapacitet.</p>
+                </div>
+              </div>
+            </article>
+
+            <article class="model-card infra-card">
+              <div class="model-top">
+                <div class="model-visual">
+                  <svg class="mini-diagram" viewBox="0 0 160 110" aria-hidden="true">
+                    <path class="line" d="M20 20 L58 20 L95 20"></path>
+                    <path class="line" d="M95 20 L95 55"></path>
+                    <path class="line" d="M95 20 L45 55"></path>
+                    <path class="line" d="M95 20 L145 55"></path>
+                    <rect class="box" x="8" y="10" width="30" height="20"></rect>
+                    <text x="23" y="23" text-anchor="middle">🐔</text>
+                    <rect class="box" x="45" y="10" width="30" height="20"></rect>
+                    <text x="60" y="23" text-anchor="middle">🧺</text>
+                    <rect class="box" x="82" y="10" width="30" height="20"></rect>
+                    <text x="97" y="23" text-anchor="middle">🍳</text>
+                    <rect class="soft" x="25" y="48" width="36" height="24"></rect>
+                    <text x="43" y="63" text-anchor="middle">🏡A</text>
+                    <rect class="soft" x="77" y="48" width="36" height="24"></rect>
+                    <text x="95" y="63" text-anchor="middle">🏡B</text>
+                    <rect class="soft" x="129" y="48" width="26" height="24"></rect>
+                    <text x="142" y="63" text-anchor="middle">C</text>
+                  </svg>
+                </div>
+                <div class="model-copy">
+                  <h4>Modell 2 – Gemensamt kök</h4>
+                  <p><em>Analogin:</em> bonden producerar ägg, ett gemensamt kök lagar maten och byarna serverar själva.</p>
+                  <div class="mapping-table" style="margin-top:8px; grid-template-columns:minmax(110px,0.7fr) 1.3fr;">
+                    <div><strong>Roll</strong></div><div><strong>Ansvar</strong></div>
+                    <div>Kodbas</div><div>open source</div>
+                    <div>Kodförvaltning</div><div>community eller stiftelse</div>
+                    <div>Drift</div><div>central organisation</div>
+                    <div>Moderering</div><div>lokal</div>
+                    <div>Finansiering</div><div>medlemsavgift / driftavgift</div>
+                  </div>
+                  <p><strong>Fördelar:</strong> enklare tekniskt, hög driftsäkerhet, lättare onboarding.</p>
+                  <p><strong>Risker:</strong> central beroendepunkt, kräver organisation.</p>
+                </div>
+              </div>
+            </article>
+
+            <article class="model-card infra-card">
+              <div class="model-top">
+                <div class="model-visual">
+                  <svg class="mini-diagram" viewBox="0 0 160 110" aria-hidden="true">
+                    <path class="line" d="M20 20 L58 20"></path>
+                    <path class="line" d="M58 20 L32 50"></path>
+                    <path class="line" d="M58 20 L80 50"></path>
+                    <path class="line" d="M58 20 L128 50"></path>
+                    <path class="line" d="M32 50 L80 50 L128 50"></path>
+                    <rect class="box" x="8" y="10" width="30" height="20"></rect>
+                    <text x="23" y="23" text-anchor="middle">🐔</text>
+                    <rect class="box" x="45" y="10" width="30" height="20"></rect>
+                    <text x="60" y="23" text-anchor="middle">🧺</text>
+                    <rect class="soft" x="17" y="40" width="30" height="24"></rect>
+                    <text x="32" y="55" text-anchor="middle">🍳A</text>
+                    <rect class="soft" x="65" y="40" width="30" height="24"></rect>
+                    <text x="80" y="55" text-anchor="middle">🍳B</text>
+                    <rect class="soft" x="113" y="40" width="30" height="24"></rect>
+                    <text x="128" y="55" text-anchor="middle">🍳C</text>
+                  </svg>
+                </div>
+                <div class="model-copy">
+                  <h4>Modell 3 – Plattformskollektiv</h4>
+                  <p><em>Analogin:</em> bonden och kocken samarbetar, restauranger delar kök men kan också laga själva.</p>
+                  <div class="mapping-table" style="margin-top:8px; grid-template-columns:minmax(110px,0.7fr) 1.3fr;">
+                    <div><strong>Roll</strong></div><div><strong>Ansvar</strong></div>
+                    <div>Kodbas</div><div>open source</div>
+                    <div>Kodförvaltning</div><div>stiftelse eller community</div>
+                    <div>Drift</div><div>flera driftaktörer</div>
+                    <div>Moderering</div><div>lokal</div>
+                    <div>Finansiering</div><div>mix</div>
+                  </div>
+                  <p><strong>Fördelar:</strong> flexibel, resilient, skalbar.</p>
+                  <p><strong>Risker:</strong> kräver governance och mer koordinering.</p>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <div class="model-column org">
+          <h3>Organisationsmodeller</h3>
+          <p class="muted">Vem som kan bära ansvar för plattformen, lokalt eller gemensamt.</p>
+          <div class="model-grid">
+            <article class="model-card org-card">
+              <div class="model-top">
+                <div class="model-visual">
+                  <svg class="mini-diagram" viewBox="0 0 160 110" aria-hidden="true">
+                    <rect class="box" x="52" y="18" width="56" height="28"></rect>
+                    <text x="80" y="36" text-anchor="middle">🏠🤝</text>
+                    <path class="line" d="M80 46 L80 78"></path>
+                    <rect class="soft" x="42" y="78" width="76" height="18"></rect>
+                    <text x="80" y="90" text-anchor="middle">lokal instans</text>
+                  </svg>
+                </div>
+                <div class="model-copy">
+                  <h4>Modell A – Föreningsburen lokal värdmodell</h4>
+                  <p>En lokal förening eller paraplyförening är värd för den lokala instansen. Kommunen deltar som aktör och informationsbärare, men äger inte platsen. Kodbasen förvaltas centralt av annan neutral part eller community.</p>
+                  <p><strong>Styrka:</strong> lokal legitimitet, låg kommunal låsning.</p>
+                  <p><strong>Svaghet:</strong> kapacitetsrisk, sårbarhet om eldsjälar försvinner.</p>
+                </div>
+              </div>
+            </article>
+
+            <article class="model-card org-card">
+              <div class="model-top">
+                <div class="model-visual">
+                  <svg class="mini-diagram" viewBox="0 0 160 110" aria-hidden="true">
+                    <rect class="box" x="56" y="10" width="48" height="24"></rect>
+                    <text x="80" y="26" text-anchor="middle">🏛️</text>
+                    <path class="line" d="M80 34 L35 70"></path>
+                    <path class="line" d="M80 34 L80 70"></path>
+                    <path class="line" d="M80 34 L125 70"></path>
+                    <rect class="soft" x="18" y="70" width="34" height="22"></rect>
+                    <text x="35" y="84" text-anchor="middle">🏡A</text>
+                    <rect class="soft" x="63" y="70" width="34" height="22"></rect>
+                    <text x="80" y="84" text-anchor="middle">🏡B</text>
+                    <rect class="soft" x="108" y="70" width="34" height="22"></rect>
+                    <text x="125" y="84" text-anchor="middle">🏡C</text>
+                  </svg>
+                </div>
+                <div class="model-copy">
+                  <h4>Modell B – Stiftelse eller allmännyttig mellanorganisation</h4>
+                  <p>En neutral juridisk person bär plattformsansvar, driftavtal och grundläggande governance. Lokala byar eller stadsdelar ansluter som egna noder eller kapitel.</p>
+                  <p><strong>Styrka:</strong> tydligare juridik och långsiktighet.</p>
+                  <p><strong>Svaghet:</strong> högre etableringströskel.</p>
+                </div>
+              </div>
+            </article>
+
+            <article class="model-card org-card">
+              <div class="model-top">
+                <div class="model-visual">
+                  <svg class="mini-diagram" viewBox="0 0 160 110" aria-hidden="true">
+                    <rect class="soft" x="20" y="20" width="34" height="22"></rect>
+                    <text x="37" y="34" text-anchor="middle">🏡</text>
+                    <rect class="soft" x="63" y="10" width="34" height="22"></rect>
+                    <text x="80" y="24" text-anchor="middle">🏡</text>
+                    <rect class="soft" x="106" y="20" width="34" height="22"></rect>
+                    <text x="123" y="34" text-anchor="middle">🏡</text>
+                    <rect class="soft" x="63" y="58" width="34" height="22"></rect>
+                    <text x="80" y="72" text-anchor="middle">🏡</text>
+                    <path class="line" d="M37 31 L80 21 L123 31 L80 69 Z"></path>
+                  </svg>
+                </div>
+                <div class="model-copy">
+                  <h4>Modell C – Federerad modell</h4>
+                  <p>Kodbasen är gemensam open source. Flera lokala aktörer kan drifta egna instanser under gemensamma standarder.</p>
+                  <p><strong>Styrka:</strong> hög skalbarhet och lokal autonomi.</p>
+                  <p><strong>Svaghet:</strong> risk för splittring, varierande kvalitet och svårare stödstruktur.</p>
+                </div>
+              </div>
+            </article>
+
+            <article class="model-card org-card">
+              <div class="model-top">
+                <div class="model-visual">
+                  <svg class="mini-diagram" viewBox="0 0 160 110" aria-hidden="true">
+                    <rect class="box" x="20" y="14" width="120" height="24"></rect>
+                    <text x="80" y="30" text-anchor="middle">kommun / projekt</text>
+                    <path class="line" d="M80 38 L80 70"></path>
+                    <rect class="soft" x="55" y="70" width="50" height="22"></rect>
+                    <text x="80" y="84" text-anchor="middle">🏡 värd</text>
+                  </svg>
+                </div>
+                <div class="model-copy">
+                  <h4>Modell D – Inkubator- eller övergångsmodell</h4>
+                  <p>Under en övergångstid kan kommunen eller projektet möjliggöra drift och samordning, men med tydligt mål att flytta värdskapet till neutral eller lokal aktör senare.</p>
+                  <p><strong>Styrka:</strong> realistisk uppstart.</p>
+                  <p><strong>Svaghet:</strong> risk att det tillfälliga blir permanent och att kommunen ändå blir de facto-ägare.</p>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 style="margin-top:0;">Hur modellerna kan kombineras</h2>
+        <div class="combo-grid">
+          <div class="combo-card">
+            <strong>Federerad drift + lokal värd</strong>
+            Ett upplägg där varje plats har eget kök och eget lokalt värdskap. Passar där lokal autonomi och förankring prioriteras.
+          </div>
+          <div class="combo-card">
+            <strong>Gemensam drift + stiftelse</strong>
+            Ett upplägg där teknisk drift delas men där governance bärs av neutral organisation. Passar där stabilitet och tydlighet prioriteras.
+          </div>
+          <div class="combo-card">
+            <strong>Hybrid + community + lokala värdar</strong>
+            Ett upplägg där gemensam kärna kombineras med flera driftaktörer och lokala roller. Passar där Bykänsla ska kunna växa utan central låsning.
+          </div>
+        </div>
+        <p style="margin-top:14px;"><strong>Trolig riktning för Bykänsla som hypotes:</strong> kodbas som open source, drift som federerad eller hybrid, lokalt värdskap genom lokala aktörer och governance genom stiftelse, community eller annan neutral struktur.</p>
+      </section>
+
+      <div class="next-step">
+        <button class="jump-btn" id="jumpToSystem">← Tillbaka till: Vad består systemet av?</button>
+      </div>
+    </section>
+  </main>
+
+<script>
+const eggMode = {
+  bands: {
+    topTitle: 'Livsmedelsinspektören',
+    topCopy: 'Regler, ansvar, trygghet och juridik som påverkar hela kedjan.',
+    bottomTitle: 'Notan',
+    bottomCopy: 'Finansiering som gör alla delar möjliga – från utveckling till lokal användning.'
+  },
+  groups: ['Gemensam utveckling', 'Drift och teknisk förvaltning', 'Lokalt värdskap och användning'],
+  relations: ['utvecklar', 'samlar i', 'görs användbart i', 'sköts av', 'möter genom', 'används i'],
+  summary: '<strong>Systemlogik:</strong> Bonden utvecklar, äggkartongen samlar, ägget och receptet beskriver kärnan, köket möjliggör drift, kocken håller igång, servitören administrerar och matsalen är platsen där människor använder tjänsten.',
+  nodes: {
+    bonden: { icon:'🐔', title:'Bonden', subtitle:'Utveckling', extra:'', translation:'Utveckling av kod och funktioner.', analogy:'Bonden ser till att det finns ägg över tid. Det är här råvaran börjar.', reality:'I Bykänsla motsvarar bonden de personer eller organisationer som utvecklar kod, rättar fel och förbättrar lösningen.', questions:['Vem är bonden efter projekttiden?','Hur säkras kapacitet för vidareutveckling?','Hur kan fler bidra utan att kärnan blir spretig?'], sources:'Se projektbeskrivningen, AP4-planen och Ägandeskap & förvaltning.' },
+    aggkartongen: { icon:'🧺', title:'Äggkartongen', subtitle:'Kodbas / repo', extra:'', translation:'Gemensam kodbas, repo och dokumentation.', analogy:'Äggkartongen samlar, ordnar och skyddar äggen så att de går att hitta och använda.', reality:'I Bykänsla är detta den gemensamma kodbasen, repositoryt, versionshanteringen och dokumentationen som gör lösningen delbar.', questions:['Vem förvaltar huvudgrenen?','Hur öppet ska bidrag och forkning vara?','Vilken dokumentation måste alltid finnas?'], sources:'Se Ägandeskap & förvaltning och projektmaterial om open source och nationell spridning.' },
+    agget: { icon:'🥚', title:'Ägget', subtitle:'Mjukvaran', extra:'📜 Receptet = principer och standarder', translation:'Mjukvaran och dess principer.', analogy:'Ägget är själva råvaran. Receptet beskriver hur det ska tillagas för att fungera i praktiken.', reality:'I Bykänsla är ägget själva mjukvaran. Receptet motsvarar arkitektur, standarder, designprinciper och gemensamma regler för hur kärnan ska fungera.', questions:['Vad måste vara lika i alla instanser?','Vad kan variera lokalt?','Hur beskrivs kärnan så att fler kan använda den?'], sources:'Se projektbeskrivningen, AP4-planen och diskussionerna om gemensam kärna med lokala variationer.' },
+    koket: { icon:'🏠', title:'Köket', subtitle:'Driftmiljö', extra:'', translation:'Servermiljö och driftinfrastruktur.', analogy:'Köket är platsen där ägget faktiskt kan göras användbart.', reality:'I Bykänsla är köket den tekniska miljö där tjänsten körs: server, hosting, domän, säkerhet och andra driftförutsättningar.', questions:['Ska varje by ha eget kök?','Vad kan delas mellan flera instanser?','Vilken miniminivå av drift krävs?'], sources:'Se AP4-planen och Ägandeskap & förvaltning.' },
+    kocken: { icon:'👨‍🍳', title:'Kocken', subtitle:'Teknisk drift', extra:'', translation:'Teknisk drift och uppdateringar.', analogy:'Kocken lagar maten, håller ordning i köket och ser till att det fungerar i vardagen.', reality:'I Bykänsla är kocken den aktör som driftar tjänsten, uppdaterar den, hanterar problem och håller installationen i gott skick.', questions:['Måste detta göras lokalt?','Kan flera instanser dela på samma kock?','Vilka kompetenser krävs över tid?'], sources:'Se AP4-planen och Ägandeskap & förvaltning.' },
+    servitoren: { icon:'🧑‍🍽️', title:'Servitören', subtitle:'Lokal administration', extra:'', translation:'Lokal administration och moderering.', analogy:'Servitören möter gästerna, håller ordning i serveringen och ser till att upplevelsen fungerar.', reality:'I Bykänsla handlar detta om lokal administration, moderering, onboarding och att vardagen i den digitala platsen fungerar.', questions:['Vem har förtroende att vara lokal värd?','Vad händer om servitören försvinner?','Vilket stöd behövs för att rollen ska hålla?'], sources:'Se Civilsamhällesengagemangsmodellen, material om tredje platsen och Ägandeskap & förvaltning.' },
+    matsalen: { icon:'🏡', title:'Matsalen', subtitle:'Lokal användning', extra:'', translation:'Byn eller stadsdelen där tjänsten används.', analogy:'Matsalen är platsen där människor faktiskt möts och använder det som serveras.', reality:'I Bykänsla är matsalen den lokala kontexten: byn eller stadsdelen där invånare, civilsamhälle, företag och kommun samverkar.', questions:['Hur ser lokal förankring ut här?','Vilka behov skiljer sig mellan olika platser?','Hur kopplas den digitala platsen till den fysiska?'], sources:'Se projektbeskrivningen, tredje platsen-materialet och Civilsamhällesengagemangsmodellen.' }
+  }
+};
+
+const systemMode = {
+  bands: {
+    topTitle: 'Styrande ramverk',
+    topCopy: 'Juridik, trygghet, ansvar, regelverk och principer som gäller hela systemet.',
+    bottomTitle: 'Resurser och finansiering',
+    bottomCopy: 'Finansiering, bemanning och långsiktig kapacitet som bär hela lösningen över tid.'
+  },
+  groups: ['Gemensam kärna', 'Drift och förvaltning', 'Lokal verksamhet'],
+  relations: ['utvecklar', 'förvaltas i', 'driftsätts i', 'hanteras av', 'administreras genom', 'används i'],
+  summary: '<strong>Systemlogik:</strong> Utveckling leder till kodbas, kodbas blir applikation, applikationen körs i driftmiljö, driftmiljön hanteras av teknisk drift, lokal administration möter användarna och användningen sker i byn eller stadsdelen.',
+  nodes: {
+    bonden: { icon:'💻', title:'Utveckling', subtitle:'Kod och förändring', extra:'', translation:'Utveckling av lösningen.', analogy:'I systemmodellen motsvarar detta själva utvecklingsförmågan.', reality:'Här ligger arbete med ny funktionalitet, buggrättning, designbeslut och tekniska vägval.', questions:['Vem prioriterar vidareutveckling?','Hur finansieras förändringar?','Hur säkras kompetens över tid?'], sources:'Se AP4-planen och Ägandeskap & förvaltning.' },
+    aggkartongen: { icon:'🗂️', title:'Kodbas / repo', subtitle:'Gemensam grund', extra:'', translation:'Förvaltad teknisk kärna.', analogy:'Det som samlar systemets byggstenar på en plats.', reality:'Här finns versionshantering, dokumentation, integrationsprinciper och den gemensamma kärnan som andra instanser kan bygga vidare på.', questions:['Vem har mandat över kärnan?','Hur godkänns ändringar?','Hur undviks fragmentering?'], sources:'Se AP4-planen och Ägandeskap & förvaltning.' },
+    agget: { icon:'🧩', title:'Applikation', subtitle:'Det som används', extra:'Systemprinciper = arkitektur och standarder', translation:'Själva plattformen och dess logik.', analogy:'I systemmodellen motsvarar detta den körbara tjänsten och dess regler.', reality:'Här finns frontend, backend, funktioner, dataflöden och de principer som gör att lösningen går att återanvända.', questions:['Vad är gemensamt?','Vad får variera lokalt?','Hur definieras MVP?'], sources:'Se AP4-planen och projektbeskrivningen.' },
+    koket: { icon:'☁️', title:'Driftmiljö', subtitle:'Hosting och infrastruktur', extra:'', translation:'Miljön där plattformen körs.', analogy:'Den tekniska plats där systemet faktiskt blir användbart.', reality:'Här ingår server, moln, databas, säkerhet, backup, domän och övervakning.', questions:['Är drift lokal eller delad?','Vilken säkerhetsnivå krävs?','Vilka beroenden är kritiska?'], sources:'Se Ägandeskap & förvaltning och AP4-planen.' },
+    kocken: { icon:'🛠️', title:'Teknisk drift', subtitle:'Förvaltning i vardagen', extra:'', translation:'Den som håller systemet igång.', analogy:'I systemmodellen motsvarar detta den operativa driftrollen.', reality:'Här ingår uppdateringar, incidenthantering, support, releaser och vardaglig teknisk förvaltning.', questions:['Vem ansvarar när något går fel?','Kan flera instanser dela drift?','Vilken supportnivå behövs?'], sources:'Se AP4-planen och Ägandeskap & förvaltning.' },
+    servitoren: { icon:'📋', title:'Lokal administration', subtitle:'Moderering och rutiner', extra:'', translation:'Den lokala verksamhetsrollen.', analogy:'Den del av systemet som möter människor genom lokala rutiner.', reality:'Här finns behörigheter, moderering, innehåll, onboarding, lokala publiceringsprocesser och daglig användning.', questions:['Vem bär rollen lokalt?','Vad behöver modereras?','Vilka rutiner behöver vara tydliga?'], sources:'Se tredje platsen-materialet, Civilsamhällesengagemangsmodellen och Ägandeskap & förvaltning.' },
+    matsalen: { icon:'📍', title:'Lokal användning', subtitle:'By eller stadsdel', extra:'', translation:'Det lokala sammanhang där plattformen skapar värde.', analogy:'Den plats där tjänsten faktiskt möter sitt syfte.', reality:'Det är här invånare, civilsamhälle, kommun och företag använder plattformen i relation till ett konkret område och en fysisk tredje plats.', questions:['Hur ser lokal avgränsning ut?','När behöver instanser prata med varandra?','Hur kopplas digitalt och fysiskt ihop?'], sources:'Se projektbeskrivningen, tredje platsen-materialet och AP4-planen.' }
+  }
+};
+
+let currentMode = eggMode;
+let currentNode = 'bonden';
+const nodeEls = Array.from(document.querySelectorAll('.node'));
+const relEls = Array.from(document.querySelectorAll('[data-rel]'));
+const eggBtn = document.getElementById('eggModeBtn');
+const systemBtn = document.getElementById('systemModeBtn');
+const viewSystem = document.getElementById('view-system');
+const viewModels = document.getElementById('view-models');
+const navSystem = document.getElementById('navSystem');
+const navModels = document.getElementById('navModels');
+const jumpToModels = document.getElementById('jumpToModels');
+const jumpToSystem = document.getElementById('jumpToSystem');
+
+function showView(which) {
+  const systemActive = which === 'system';
+  viewSystem.classList.toggle('active', systemActive);
+  viewModels.classList.toggle('active', !systemActive);
+  navSystem.classList.toggle('active', systemActive);
+  navModels.classList.toggle('active', !systemActive);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderNode(nodeKey) {
+  const item = currentMode.nodes[nodeKey];
+  if (!item) return;
+  document.getElementById('detailEmoji').textContent = item.icon;
+  document.getElementById('detailTitle').textContent = item.title;
+  document.getElementById('detailTranslation').textContent = item.translation;
+  document.getElementById('detailAnalogy').textContent = item.analogy;
+  document.getElementById('detailReality').textContent = item.reality;
+  document.getElementById('detailSources').textContent = item.sources;
+  const ul = document.getElementById('detailQuestions');
+  ul.innerHTML = '';
+  item.questions.forEach(q => {
+    const li = document.createElement('li');
+    li.textContent = q;
+    ul.appendChild(li);
+  });
+  nodeEls.forEach((el) => {
+    el.classList.toggle('active', el.dataset.node === nodeKey);
+  });
+}
+
+function renderMode(mode) {
+  currentMode = mode;
+  document.getElementById('topBandTitle').textContent = mode.bands.topTitle;
+  document.getElementById('topBandCopy').textContent = mode.bands.topCopy;
+  document.getElementById('bottomBandTitle').textContent = mode.bands.bottomTitle;
+  document.getElementById('bottomBandCopy').textContent = mode.bands.bottomCopy;
+  document.getElementById('groupShared').textContent = mode.groups[0];
+  document.getElementById('groupOps').textContent = mode.groups[1];
+  document.getElementById('groupLocal').textContent = mode.groups[2];
+  relEls.forEach((el, i) => { el.textContent = mode.relations[i]; });
+  document.getElementById('summaryStrip').innerHTML = mode.summary;
+
+  nodeEls.forEach((el) => {
+    const item = mode.nodes[el.dataset.node];
+    el.querySelector('[data-icon]').textContent = item.icon;
+    el.querySelector('[data-title]').textContent = item.title;
+    el.querySelector('[data-subtitle]').textContent = item.subtitle;
+    const extra = el.querySelector('[data-extra]');
+    if (extra) {
+      if (item.extra) {
+        extra.textContent = item.extra;
+        extra.style.display = 'block';
+      } else {
+        extra.style.display = 'none';
+      }
+    }
+  });
+  renderNode(currentNode);
+}
+
+nodeEls.forEach((el) => {
+  el.addEventListener('click', () => {
+    currentNode = el.dataset.node;
+    renderNode(currentNode);
+  });
+});
+
+eggBtn.addEventListener('click', () => {
+  eggBtn.classList.add('active');
+  systemBtn.classList.remove('active');
+  renderMode(eggMode);
+});
+
+systemBtn.addEventListener('click', () => {
+  systemBtn.classList.add('active');
+  eggBtn.classList.remove('active');
+  renderMode(systemMode);
+});
+
+navSystem.addEventListener('click', () => showView('system'));
+navModels.addEventListener('click', () => showView('models'));
+jumpToModels.addEventListener('click', () => showView('models'));
+jumpToSystem.addEventListener('click', () => showView('system'));
+
+renderMode(eggMode);
+showView('system');
+</script>
+</body>
+</html>
